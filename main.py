@@ -17,17 +17,14 @@ def main() -> None:
         logger.warning("no input files")
     for arg in args:
         if not Path(arg).exists():
-            message = f"{arg} does not exist; skipping"
-            logger.warning(message)
+            logger.warning("%s does not exist; skipping", arg)
             continue
         dst = trash_folder / Path(arg).name
         if dst.exists():
-            message = f"{arg} already exists in trash"
-            logger.warning(message)
+            logger.warning("%s already exists in trash", arg)
             continue
         dst = shutil.move(arg, trash_folder)
-        message = f"{arg} -> {dst}"
-        logger.info(message)
+        logger.info("%s -> %s", arg, dst)
 
 
 def get_trash_folder() -> Path:
