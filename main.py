@@ -16,15 +16,15 @@ def main() -> None:
     if len(args) == 0:
         logger.warning("no input files")
     for arg in args:
-        if not Path(arg).exists():
-            logger.warning("%s does not exist; skipping", arg)
-            continue
-        dst = trash_folder / Path(arg).name
-        if dst.exists():
-            logger.warning("%s already exists in trash", arg)
-            continue
-        dst = shutil.move(arg, trash_folder)
-        logger.info("%s -> %s", arg, dst)
+        arg_path = Path(arg)
+        try:
+            dst_path = push_to_stack(arg_path, trash_folder)
+        except FileNotFoundError as err:
+            logger.warning("%s does not exist; skipping", err)
+        except FileExistsError as err:
+            logger.warning("%s already exists in trash", err)
+        else:
+            logger.info("%s -> %s", arg_path, dst_path)
 
 
 def get_trash_folder() -> Path:
@@ -37,6 +37,29 @@ def get_trash_folder() -> Path:
     trash_folder = Path(local) / trash_folder_name
     trash_folder.mkdir(parents=True, exist_ok=True)
     return trash_folder
+
+
+def push_to_stack(target_path: Path, stack_path: Path) -> Path:
+    """Take given path and move it the stack directory.
+
+    returns destination path
+    """
+    # if target DNE, raise exeption
+    if not target_path.exists():
+        raise FileNotFoundError(target_path)
+    # make destination path
+    dst_path = stack_path / target_path.name
+    # if dst already exists, raise error
+    if dst_path.exists():
+        raise FileExistsError(dst_path)
+    # move file
+    result_dst_path = shutil.move(target_path, dst_path)
+    assert result_dst_path == dst_path
+    return dst_path
+
+
+def pop_from_stack(stack_path: Path) -> None:
+    """Pop last element from stack directory."""
 
 
 if __name__ == "__main__":
