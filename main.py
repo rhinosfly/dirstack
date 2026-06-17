@@ -11,6 +11,14 @@ import click
 @click.group()
 def cli() -> None:
     """Manipulate a global stack of files."""
+    # cli entry point
+    # uses click to call subfunctions
+    init()
+
+
+def init() -> None:
+    """Just logging for now."""
+    logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
 
 
 @cli.command()
@@ -18,10 +26,9 @@ def cli() -> None:
 def cut(files: tuple[str]) -> None:
     """Move all given arguments to the stack."""
     # setup logging
-    logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
     logger = logging.getLogger()
-    # setup other
-    trash_folder = get_trash_folder()
+    # setup stack
+    trash_folder = get_stack()
     if len(files) == 0:
         logger.warning("no input files")
     # main logic
@@ -37,8 +44,18 @@ def cut(files: tuple[str]) -> None:
             logger.info("%s -> %s", arg_path, dst_path)
 
 
-def get_trash_folder() -> Path:
-    """Get trash folder from OS and init if necesary."""
+@cli.command()
+def paste() -> None:
+    """Pop last stack item and move into cwd."""
+    stack_path = get_stack()
+    pop_from_stack(stack_path, Path.cwd())
+
+
+def get_stack() -> Path:
+    """Get stack directory from OS and init if necesary.
+
+    only implemented for windows
+    """
     local = os.getenv("LOCALAPPDATA")
     if not local:
         message = "LOCALAPPDATA not found"
@@ -74,8 +91,9 @@ class StackEmptyError(Exception):
 
 def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     """Pop last element from stack directory."""
+    # get logger
     # get stack elements
-    stack_children = stack_path.iterdir()
+    stack_children = list(stack_path.iterdir())
     # error if empty
     if len(list(stack_children)) == 0:
         raise StackEmptyError
