@@ -3,19 +3,29 @@
 import logging
 import os
 import shutil
-import sys
 from pathlib import Path
 
+import click
 
-def main() -> None:
-    """Move all given arguments to trash directory."""
+
+@click.group()
+def cli() -> None:
+    """Manipulate a global stack of files."""
+
+
+@cli.command()
+@click.argument("files", nargs=-1)
+def cut(files: tuple[str]) -> None:
+    """Move all given arguments to the stack."""
+    # setup logging
     logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
     logger = logging.getLogger()
+    # setup other
     trash_folder = get_trash_folder()
-    args = sys.argv[1:]
-    if len(args) == 0:
+    if len(files) == 0:
         logger.warning("no input files")
-    for arg in args:
+    # main logic
+    for arg in files:
         arg_path = Path(arg)
         try:
             dst_path = push_to_stack(arg_path, trash_folder)
@@ -54,13 +64,35 @@ def push_to_stack(target_path: Path, stack_path: Path) -> Path:
         raise FileExistsError(dst_path)
     # move file
     result_dst_path = shutil.move(target_path, dst_path)
-    assert result_dst_path == dst_path
+    assert result_dst_path == dst_path  # shouldn't ever differ, but check just in case
     return dst_path
 
 
-def pop_from_stack(stack_path: Path) -> None:
+class StackEmptyError(Exception):
+    """Raised when pop is called on empty stack."""
+
+
+def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     """Pop last element from stack directory."""
+    # get stack elements
+    stack_children = stack_path.iterdir()
+    # error if empty
+    if len(list(stack_children)) == 0:
+        raise StackEmptyError
+    # sort
+    sorted_children = sorted(stack_children, key=lambda f: f.stat().st_mtime)
+    # get last element
+    last_modified = sorted_children[-1]
+    dst_path = dst_dir / last_modified.name
+    # error if destination already exists
+    if dst_path.exists():
+        raise FileExistsError(dst_dir)
+    # move to cwd
+    result_dst_path = shutil.move(last_modified, dst_path)
+    assert isinstance(result_dst_path, Path)  # should aways be true if move succeeded
+    assert dst_path == result_dst_path  # ditto
+    return result_dst_path
 
 
 if __name__ == "__main__":
-    main()
+    cli()
