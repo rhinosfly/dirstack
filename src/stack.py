@@ -1,6 +1,5 @@
 """Core stack logic."""
 
-import logging
 import os
 import shutil
 from pathlib import Path
@@ -19,10 +18,10 @@ def get_stack() -> Path:
     if not local:
         message = "LOCALAPPDATA not found"
         raise NameError(message)
-    trash_folder_name = "trasher"
-    trash_folder = Path(local) / trash_folder_name
-    trash_folder.mkdir(parents=True, exist_ok=True)
-    return trash_folder
+    stack_folder_name = "dirstack/stack"
+    stack_folder = Path(local) / stack_folder_name
+    stack_folder.mkdir(parents=True, exist_ok=True)
+    return stack_folder
 
 
 def push_to_stack(

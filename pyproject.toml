@@ -1,7 +1,7 @@
 [project]
-name = "trasher"
+name = "dirstack"
 version = "0.1.0"
-description = "Add your description here"
+description = "manipulate a stack a directories"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.scripts]
-trash = "cli:cli"
+dirstack = "cli:cli"
 
 [tool.ruff.lint]
 select = ["ALL"]

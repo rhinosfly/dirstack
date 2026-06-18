@@ -1,4 +1,4 @@
-"""CLI interface for trasher."""
+"""CLI interface for dirstack."""
 
 import logging
 from pathlib import Path
@@ -41,7 +41,7 @@ def push_cli_wrapper(files: list[str], should_delete_original: bool) -> None:
     Wrapper around push_to_stack for both CLI push operations.
     """
     # setup stack
-    trash_folder = stack.get_stack()
+    stack_dir = stack.get_stack()
     if len(files) == 0:
         logging.warning("no input files")
     # main logic
@@ -50,13 +50,11 @@ def push_cli_wrapper(files: list[str], should_delete_original: bool) -> None:
         try:
             dst_path = stack.push_to_stack(
                 arg_path,
-                trash_folder,
+                stack_dir,
                 should_delete_original,
             )
         except FileNotFoundError as err:
             logging.warning("%s does not exist; skipping", err)
-        except FileExistsError as err:
-            logging.warning("%s already exists in trash", err)
         else:
             logging.info("%s -> %s", arg_path, dst_path)
 
