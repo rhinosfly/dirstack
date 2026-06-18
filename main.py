@@ -48,7 +48,15 @@ def cut(files: tuple[str]) -> None:
 def paste() -> None:
     """Pop last stack item and move into cwd."""
     stack_path = get_stack()
-    pop_from_stack(stack_path, Path.cwd())
+    try:
+        pop_from_stack(stack_path, Path.cwd())
+    except StackEmptyError:
+        logging.warning("stack empty, no operation")
+
+
+@cli.command()
+def copy() -> None:
+    """Unimplemented: Copy last stack item to cwd without removing from stack."""
 
 
 def get_stack() -> Path:
@@ -74,15 +82,52 @@ def push_to_stack(target_path: Path, stack_path: Path) -> Path:
     # if target DNE, raise exeption
     if not target_path.exists():
         raise FileNotFoundError(target_path)
-    # make destination path
-    dst_path = stack_path / target_path.name
-    # if dst already exists, raise error
-    if dst_path.exists():
-        raise FileExistsError(dst_path)
+    # create container folder
+    container_dir = get_next_stack_container(stack_path)
+    # get destination path
+    dst_path = container_dir / target_path.name
     # move file
     result_dst_path = shutil.move(target_path, dst_path)
     assert result_dst_path == dst_path  # shouldn't ever differ, but check just in case
     return dst_path
+
+
+def get_last_stack_container(stack_path: Path) -> Path:
+    """Read stack directory, and return index of last item.
+
+    the last stack container is the alphabetically last file in the stack directory
+    """
+    # get files in stack
+    stack_containers = list(stack_path.iterdir())
+    # ignore non-digit folders
+    stack_containers = filter(
+        lambda f: f.name.isdecimal() and f.is_dir(),
+        stack_containers,
+    )
+    # sort
+    stack_containers = sorted(stack_containers, key=lambda f: f.stat().st_mtime)
+    # err if empty
+    if len(stack_containers) == 0:
+        raise StackEmptyError
+    # return last item
+    return stack_containers[-1]
+
+
+def get_next_stack_container(stack_path: Path) -> Path:
+    """Read stack directory, create and return next logical stack conatiner.
+
+    - defined as the last stack container name incremented by one
+    """
+    # get last container name, or return stack/1 if none
+    try:
+        last = get_last_stack_container(stack_path)
+    except StackEmptyError:
+        next_container = stack_path / "1"
+    else:
+        # return last name + 1
+        next_container = last.parent / str(int(last.name) + 1)
+    next_container.mkdir()
+    return next_container
 
 
 class StackEmptyError(Exception):
@@ -91,22 +136,18 @@ class StackEmptyError(Exception):
 
 def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     """Pop last element from stack directory."""
-    # get logger
-    # get stack elements
-    stack_children = list(stack_path.iterdir())
-    # error if empty
-    if len(list(stack_children)) == 0:
-        raise StackEmptyError
-    # sort
-    sorted_children = sorted(stack_children, key=lambda f: f.stat().st_mtime)
-    # get last element
-    last_modified = sorted_children[-1]
-    dst_path = dst_dir / last_modified.name
+    last_stack_container = get_last_stack_container(stack_path)
+    stack_content = next(last_stack_container.iterdir())
+    logging.debug(stack_content)
+    dst_path = dst_dir / stack_content.name
+    logging.debug(dst_path)
     # error if destination already exists
     if dst_path.exists():
         raise FileExistsError(dst_dir)
     # move to cwd
-    result_dst_path = shutil.move(last_modified, dst_path)
+    result_dst_path = shutil.move(stack_content, dst_path)
+    # delete item
+    shutil.rmtree(last_stack_container)
     assert isinstance(result_dst_path, Path)  # should aways be true if move succeeded
     assert dst_path == result_dst_path  # ditto
     return result_dst_path
