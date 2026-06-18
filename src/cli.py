@@ -23,7 +23,7 @@ def init() -> None:
 
 @cli.command()
 @click.argument("files", nargs=-1)
-def cut(files: tuple[str]) -> None:
+def cut(files: list[str]) -> None:
     """Move all given arguments to the stack."""
     # setup stack
     trash_folder = stack.get_stack()
@@ -55,3 +55,4 @@ def paste() -> None:
 @cli.command()
 def copy() -> None:
     """Unimplemented: Copy last stack item to cwd without removing from stack."""
+    logging.error("unimplemented")
