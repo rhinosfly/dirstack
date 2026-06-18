@@ -96,9 +96,7 @@ def pop_from_stack(
     """Pop last element from stack directory."""
     last_stack_container = get_last_stack_index(stack_path)
     stack_content = next(last_stack_container.iterdir())
-    logging.debug(stack_content)
     dst_path = dst_dir / stack_content.name
-    logging.debug(dst_path)
     # error if destination already exists
     if dst_path.exists():
         raise FileExistsError(dst_dir)

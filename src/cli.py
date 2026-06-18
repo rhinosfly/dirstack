@@ -64,21 +64,31 @@ def push_cli_wrapper(files: list[str], should_delete_original: bool) -> None:
 @cli.command()
 def paste() -> None:
     """Copy last stack item into cwd without touching stack."""
-    stack_path = stack.get_stack()
-    try:
-        stack.pop_from_stack(stack_path, Path.cwd(), should_delete_original=False)
-    except stack.StackEmptyError:
-        logging.warning("stack empty, no operation")
+    pop_cli_wrapper(should_delete_original=False)
 
 
 @cli.command()
 def pop() -> None:
     """Move stack item into cwd and delete from stack."""
+    pop_cli_wrapper(should_delete_original=True)
+
+
+def pop_cli_wrapper(should_delete_original: bool) -> None:
+    """Pop file from stack.
+
+    Wrapper around pop_from_stack for both CLI pop operations.
+    """
     stack_path = stack.get_stack()
     try:
-        stack.pop_from_stack(stack_path, Path.cwd(), should_delete_original=True)
+        result = stack.pop_from_stack(stack_path, Path.cwd(), should_delete_original)
     except stack.StackEmptyError:
         logging.warning("stack empty, no operation")
+        return
+    # process success case
+    if not result.exists():
+        logging.error("%s does not exist; something went wrong :(", result)
+        return
+    logging.info("created: %s", result)
 
 
 @cli.command()
