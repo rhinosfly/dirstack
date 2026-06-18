@@ -25,8 +25,12 @@ def get_stack() -> Path:
     return trash_folder
 
 
-def push_to_stack(target_path: Path, stack_path: Path) -> Path:
-    """Take given path and move it the stack directory.
+def push_to_stack(
+    target_path: Path,
+    stack_path: Path,
+    should_delete_original: bool,
+) -> Path:
+    """Take given path and move it to the stack directory.
 
     returns destination path
     """
@@ -34,16 +38,19 @@ def push_to_stack(target_path: Path, stack_path: Path) -> Path:
     if not target_path.exists():
         raise FileNotFoundError(target_path)
     # create container folder
-    container_dir = get_next_stack_container(stack_path)
+    container_dir = get_next_stack_index(stack_path)
     # get destination path
     dst_path = container_dir / target_path.name
     # move file
-    result_dst_path = shutil.move(target_path, dst_path)
+    if should_delete_original:
+        result_dst_path = shutil.move(target_path, dst_path)
+    else:
+        result_dst_path = shutil.copy2(target_path, dst_path)
     assert result_dst_path == dst_path  # shouldn't ever differ, but check just in case
     return dst_path
 
 
-def get_last_stack_container(stack_path: Path) -> Path:
+def get_last_stack_index(stack_path: Path) -> Path:
     """Read stack directory, and return index of last item.
 
     the last stack container is the alphabetically last file in the stack directory
@@ -64,14 +71,14 @@ def get_last_stack_container(stack_path: Path) -> Path:
     return stack_containers[-1]
 
 
-def get_next_stack_container(stack_path: Path) -> Path:
+def get_next_stack_index(stack_path: Path) -> Path:
     """Read stack directory, create and return next logical stack conatiner.
 
     - defined as the last stack container name incremented by one
     """
     # get last container name, or return stack/1 if none
     try:
-        last = get_last_stack_container(stack_path)
+        last = get_last_stack_index(stack_path)
     except StackEmptyError:
         next_container = stack_path / "1"
     else:
@@ -81,9 +88,13 @@ def get_next_stack_container(stack_path: Path) -> Path:
     return next_container
 
 
-def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
+def pop_from_stack(
+    stack_path: Path,
+    dst_dir: Path,
+    should_delete_original: bool,
+) -> Path:
     """Pop last element from stack directory."""
-    last_stack_container = get_last_stack_container(stack_path)
+    last_stack_container = get_last_stack_index(stack_path)
     stack_content = next(last_stack_container.iterdir())
     logging.debug(stack_content)
     dst_path = dst_dir / stack_content.name
@@ -92,9 +103,11 @@ def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     if dst_path.exists():
         raise FileExistsError(dst_dir)
     # move to cwd
-    result_dst_path = shutil.move(stack_content, dst_path)
-    # delete item
-    shutil.rmtree(last_stack_container)
+    if should_delete_original:
+        result_dst_path = shutil.move(stack_content, dst_path)
+        shutil.rmtree(last_stack_container)
+    else:
+        result_dst_path = shutil.copy2(stack_content, dst_path)
     assert isinstance(result_dst_path, Path)  # should aways be true if move succeeded
     assert dst_path == result_dst_path  # ditto
     return result_dst_path

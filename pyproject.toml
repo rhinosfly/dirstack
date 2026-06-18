@@ -13,4 +13,4 @@ trash = "cli:cli"
 
 [tool.ruff.lint]
 select = ["ALL"]
-ignore = ["LOG015"]
+ignore = ["LOG015","FBT001"]

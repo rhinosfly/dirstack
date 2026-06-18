@@ -25,6 +25,21 @@ def init() -> None:
 @click.argument("files", nargs=-1)
 def cut(files: list[str]) -> None:
     """Push files to the stack and delete from CWD."""
+    push_cli_wrapper(files, should_delete_original=True)
+
+
+@cli.command()
+@click.argument("files", nargs=-1)
+def copy(files: list[str]) -> None:
+    """Push files to the stack without touching CWD."""
+    push_cli_wrapper(files, should_delete_original=False)
+
+
+def push_cli_wrapper(files: list[str], should_delete_original: bool) -> None:
+    """Push given files to stack.
+
+    Wrapper around push_to_stack for both CLI push operations.
+    """
     # setup stack
     trash_folder = stack.get_stack()
     if len(files) == 0:
@@ -33,7 +48,11 @@ def cut(files: list[str]) -> None:
     for arg in files:
         arg_path = Path(arg)
         try:
-            dst_path = stack.push_to_stack(arg_path, trash_folder)
+            dst_path = stack.push_to_stack(
+                arg_path,
+                trash_folder,
+                should_delete_original,
+            )
         except FileNotFoundError as err:
             logging.warning("%s does not exist; skipping", err)
         except FileExistsError as err:
@@ -43,14 +62,13 @@ def cut(files: list[str]) -> None:
 
 
 @cli.command()
-def copy() -> None:
-    """UNIMPLEMENTED: Push files to the stack without touching CWD."""
-    logging.error("unimplemented")
-
-
-@cli.command()
 def paste() -> None:
-    """UNIMPLEMENTED: Copy last stack item into cwd without touching stack."""
+    """Copy last stack item into cwd without touching stack."""
+    stack_path = stack.get_stack()
+    try:
+        stack.pop_from_stack(stack_path, Path.cwd(), should_delete_original=False)
+    except stack.StackEmptyError:
+        logging.warning("stack empty, no operation")
 
 
 @cli.command()
@@ -58,7 +76,7 @@ def pop() -> None:
     """Move stack item into cwd and delete from stack."""
     stack_path = stack.get_stack()
     try:
-        stack.pop_from_stack(stack_path, Path.cwd())
+        stack.pop_from_stack(stack_path, Path.cwd(), should_delete_original=True)
     except stack.StackEmptyError:
         logging.warning("stack empty, no operation")
 
