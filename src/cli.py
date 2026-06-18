@@ -24,7 +24,7 @@ def init() -> None:
 @cli.command()
 @click.argument("files", nargs=-1)
 def cut(files: list[str]) -> None:
-    """Move all given arguments to the stack."""
+    """Push files to the stack and delete from CWD."""
     # setup stack
     trash_folder = stack.get_stack()
     if len(files) == 0:
@@ -43,8 +43,19 @@ def cut(files: list[str]) -> None:
 
 
 @cli.command()
+def copy() -> None:
+    """UNIMPLEMENTED: Push files to the stack without touching CWD."""
+    logging.error("unimplemented")
+
+
+@cli.command()
 def paste() -> None:
-    """Pop last stack item and move into cwd."""
+    """UNIMPLEMENTED: Copy last stack item into cwd without touching stack."""
+
+
+@cli.command()
+def pop() -> None:
+    """Move stack item into cwd and delete from stack."""
     stack_path = stack.get_stack()
     try:
         stack.pop_from_stack(stack_path, Path.cwd())
@@ -53,6 +64,19 @@ def paste() -> None:
 
 
 @cli.command()
-def copy() -> None:
-    """Unimplemented: Copy last stack item to cwd without removing from stack."""
-    logging.error("unimplemented")
+def peek() -> None:
+    """UNIMPLEMENTED: Print last stack item; no changes to filesystem."""
+
+
+def peek_all() -> None:
+    """UNIMPLEMENTED: Print all stack items."""
+
+
+@cli.command()
+def clean() -> None:
+    """UNIMPLEMENTED: Delete all non-stack items in stack directory."""
+
+
+@cli.command()
+def clear_all() -> None:
+    """UNIMPLEMENTED: Delete all stack items."""
