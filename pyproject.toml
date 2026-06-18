@@ -9,7 +9,8 @@ dependencies = [
 ]
 
 [project.scripts]
-trash = "main:cli"
+trash = "cli:cli"
 
 [tool.ruff.lint]
 select = ["ALL"]
+ignore = ["LOG015"]

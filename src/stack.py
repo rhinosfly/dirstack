@@ -1,62 +1,13 @@
-"""Single file script for trasher."""
+"""Core stack logic."""
 
 import logging
 import os
 import shutil
 from pathlib import Path
 
-import click
 
-
-@click.group()
-def cli() -> None:
-    """Manipulate a global stack of files."""
-    # cli entry point
-    # uses click to call subfunctions
-    init()
-
-
-def init() -> None:
-    """Just logging for now."""
-    logging.basicConfig(format="%(levelname)s: %(message)s", level=logging.DEBUG)
-
-
-@cli.command()
-@click.argument("files", nargs=-1)
-def cut(files: tuple[str]) -> None:
-    """Move all given arguments to the stack."""
-    # setup logging
-    logger = logging.getLogger()
-    # setup stack
-    trash_folder = get_stack()
-    if len(files) == 0:
-        logger.warning("no input files")
-    # main logic
-    for arg in files:
-        arg_path = Path(arg)
-        try:
-            dst_path = push_to_stack(arg_path, trash_folder)
-        except FileNotFoundError as err:
-            logger.warning("%s does not exist; skipping", err)
-        except FileExistsError as err:
-            logger.warning("%s already exists in trash", err)
-        else:
-            logger.info("%s -> %s", arg_path, dst_path)
-
-
-@cli.command()
-def paste() -> None:
-    """Pop last stack item and move into cwd."""
-    stack_path = get_stack()
-    try:
-        pop_from_stack(stack_path, Path.cwd())
-    except StackEmptyError:
-        logging.warning("stack empty, no operation")
-
-
-@cli.command()
-def copy() -> None:
-    """Unimplemented: Copy last stack item to cwd without removing from stack."""
+class StackEmptyError(Exception):
+    """Raised when pop is called on empty stack."""
 
 
 def get_stack() -> Path:
@@ -130,10 +81,6 @@ def get_next_stack_container(stack_path: Path) -> Path:
     return next_container
 
 
-class StackEmptyError(Exception):
-    """Raised when pop is called on empty stack."""
-
-
 def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     """Pop last element from stack directory."""
     last_stack_container = get_last_stack_container(stack_path)
@@ -151,7 +98,3 @@ def pop_from_stack(stack_path: Path, dst_dir: Path) -> Path:
     assert isinstance(result_dst_path, Path)  # should aways be true if move succeeded
     assert dst_path == result_dst_path  # ditto
     return result_dst_path
-
-
-if __name__ == "__main__":
-    cli()
